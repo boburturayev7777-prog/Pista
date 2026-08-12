@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Suhbat — AI yordamchi</title>
+<meta name="description" content="Sun'iy intellekt bilan real vaqtda suhbat qiling.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#14121B;
+    --surface:#1E1B29;
+    --surface-2:#26222F;
+    --accent:#C9A0F5;
+    --accent-warm:#F5B971;
+    --text:#EDE6F5;
+    --text-dim:#9C93AE;
+    --border:#322C3F;
+    --radius:18px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Manrope', sans-serif;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    -webkit-tap-highlight-color:transparent;
+  }
+
+  /* ---------- HEADER ---------- */
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:16px 20px;
+    background:linear-gradient(180deg, rgba(20,18,27,0.98), rgba(20,18,27,0.9));
+    border-bottom:1px solid var(--border);
+    backdrop-filter:blur(10px);
+    z-index:10;
+  }
+  .brand{
+    display:flex;
+    align-items:baseline;
+    gap:8px;
+  }
+  .brand h1{
+    font-family:'Fraunces', serif;
+    font-style:italic;
+    font-weight:500;
+    font-size:22px;
+    letter-spacing:0.2px;
+  }
+  .brand span{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    color:var(--text-dim);
+    text-transform:uppercase;
+    letter-spacing:1.5px;
+  }
+  .status{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    color:var(--text-dim);
+  }
+  .status-dot{
+    width:7px; height:7px;
+    border-radius:50%;
+    background:var(--accent);
+    box-shadow:0 0 0 0 rgba(201,160,245,0.6);
+    animation:breathe 2.6s ease-in-out infinite;
+  }
+  @keyframes breathe{
+    0%,100%{ box-shadow:0 0 0 0 rgba(201,160,245,0.5); transform:scale(1); }
+    50%{ box-shadow:0 0 0 6px rgba(201,160,245,0); transform:scale(1.15); }
+  }
+
+  /* ---------- CHAT AREA ---------- */
+  #chat{
+    flex:1;
+    overflow-y:auto;
+    padding:20px 16px 10px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    scroll-behavior:smooth;
+  }
+  .row{
+    display:flex;
+    max-width:88%;
+    animation:rise 0.35s ease both;
+  }
+  @keyframes rise{
+    from{ opacity:0; transform:translateY(8px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+  .row.ai{ align-self:flex-start; }
+  .row.user{ align-self:flex-end; }
+  .bubble{
+    padding:12px 16px;
+    font-size:15px;
+    line-height:1.5;
+    word-wrap:break-word;
+  }
+  .row.ai .bubble{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:4px var(--radius) var(--radius) var(--radius);
+    color:var(--text);
+  }
+  .row.user .bubble{
+    background:var(--accent-warm);
+    color:#1F1608;
+    border-radius:var(--radius) 4px var(--radius) var(--radius);
+    font-weight:500;
+  }
+  .meta{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:9px;
+    color:var(--text-dim);
+    margin-top:5px;
+    text-transform:uppercase;
+    letter-spacing:0.8px;
+  }
+  .row.user .meta{ text-align:right; }
+
+  /* signature: pulse-line typing indicator */
+  .pulse-row{ align-self:flex-start; }
+  .pulse-bubble{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:4px var(--radius) var(--radius) var(--radius);
+    padding:14px 18px;
+    display:flex;
+    align-items:center;
+  }
+  .pulse-bubble svg{ width:64px; height:20px; overflow:visible; }
+  .pulse-line{
+    fill:none;
+    stroke:var(--accent);
+    stroke-width:1.6;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+    stroke-dasharray:120;
+    stroke-dashoffset:120;
+    animation:draw 1.4s ease-in-out infinite;
+  }
+  @keyframes draw{
+    0%{ stroke-dashoffset:120; opacity:0.3; }
+    50%{ stroke-dashoffset:0; opacity:1; }
+    100%{ stroke-dashoffset:-120; opacity:0.3; }
+  }
+
+  /* ---------- ATTACHMENT PREVIEW ---------- */
+  #previewBar{
+    display:none;
+    align-items:center;
+    gap:10px;
+    padding:10px 14px;
+    background:var(--surface);
+    border-top:1px solid var(--border);
+  }
+  #previewBar.active{ display:flex; }
+  #previewBar img{
+    width:52px; height:52px;
+    object-fit:cover;
+    border-radius:10px;
+    border:1px solid var(--border);
+  }
+  #previewBar .preview-audio{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--accent);
+  }
+  #previewBar .preview-info{
+    flex:1;
+    font-size:12px;
+    color:var(--text-dim);
+  }
+  #previewBar .removeBtn{
+    background:none;
+    border:none;
+    color:var(--text-dim);
+    font-size:20px;
+    line-height:1;
+    cursor:pointer;
+    padding:4px 8px;
+  }
+
+  /* ---------- INPUT BAR ---------- */
+  #inputBar{
+    display:flex;
+    align-items:flex-end;
+    gap:8px;
+    padding:12px 14px calc(14px + env(safe-area-inset-bottom));
+    background:var(--surface);
+    border-top:1px solid var(--border);
+  }
+  .iconBtn{
+    width:40px; height:40px;
+    border-radius:50%;
+    border:1px solid var(--border);
+    background:var(--surface-2);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    flex-shrink:0;
+    transition:transform 0.15s ease, border-color 0.15s ease;
+    color:var(--text-dim);
+  }
+  .iconBtn:active{ transform:scale(0.9); }
+  .iconBtn svg{ width:18px; height:18px; }
+  .iconBtn.recording{
+    background:#3B1420;
+    border-color:#E5657F;
+    color:#E5657F;
+    animation:recPulse 1.2s ease-in-out infinite;
+  }
+  @keyframes recPulse{
+    0%,100%{ box-shadow:0 0 0 0 rgba(229,101,127,0.4); }
+    50%{ box-shadow:0 0 0 7px rgba(229,101,127,0); }
+  }
+  .msg-image{
+    max-width:100%;
+    border-radius:12px;
+    display:block;
+    margin-bottom:6px;
+  }
+  .voice-tag{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+  }
+  #textInput{
+    flex:1;
+    resize:none;
+    max-height:120px;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:16px;
+    color:var(--text);
+    font-family:'Manrope', sans-serif;
+    font-size:15px;
+    padding:11px 15px;
+    line-height:1.4;
+    outline:none;
+  }
+  #textInput:focus{
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px rgba(201,160,245,0.15);
+  }
+  #sendBtn{
+    width:44px; height:44px;
+    border-radius:50%;
+    border:none;
+    background:var(--accent);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    flex-shrink:0;
+    transition:transform 0.15s ease, background 0.15s ease;
+  }
+  #sendBtn:active{ transform:scale(0.9); }
+  #sendBtn:focus-visible{ outline:2px solid var(--text); outline-offset:2px; }
+  #sendBtn svg{ width:18px; height:18px; }
+
+  #chat::-webkit-scrollbar{ width:5px; }
+  #chat::-webkit-scrollbar-thumb{ background:var(--border); border-radius:10px; }
+
+  @media (prefers-reduced-motion: reduce){
+    .status-dot, .pulse-line, .row{ animation:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>Suhbat</h1>
+    <span>AI</span>
+  </div>
+  <div class="status"><span class="status-dot"></span>Onlayn</div>
+</header>
+
+<div id="chat">
+  <div class="row ai">
+    <div>
+      <div class="bubble">Assalomu alaykum! Men sizning AI yordamchingizman. Nima haqida gaplashamiz?</div>
+      <div class="meta">Yordamchi</div>
+    </div>
+  </div>
+</div>
+
+<div id="previewBar">
+  <div id="previewContent"></div>
+  <div class="preview-info" id="previewLabel"></div>
+  <button class="removeBtn" id="removePreview" aria-label="O'chirish">&times;</button>
+</div>
+
+<div id="inputBar">
+  <input type="file" id="fileInput" accept="image/*" capture="environment" hidden>
+  <button class="iconBtn" id="attachBtn" aria-label="Rasm biriktirish">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+      <circle cx="8.5" cy="8.5" r="1.5"></circle>
+      <path d="M21 15l-5-5L5 21"></path>
+      <path d="M16 3h5v5"></path>
+      <path d="M21 3l-7 7"></path>
+    </svg>
+  </button>
+  <button class="iconBtn" id="micBtn" aria-label="Ovozli xabar yozish">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+      <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+      <line x1="12" y1="19" x2="12" y2="23"></line>
+    </svg>
+  </button>
+  <textarea id="textInput" rows="1" placeholder="Xabar yozing..." aria-label="Xabar matni"></textarea>
+  <button id="sendBtn" aria-label="Yuborish">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#1F1608" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="5" y1="19" x2="19" y2="5"></line>
+      <polyline points="9 5 19 5 19 15"></polyline>
+    </svg>
+  </button>
+</div>
+
+<script>
+const chat = document.getElementById('chat');
+const input = document.getElementById('textInput');
+const sendBtn = document.getElementById('sendBtn');
+
+// Textarea avtomatik balandligi
+input.addEventListener('input', () => {
+  input.style.height = 'auto';
+  input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+});
+
+function timeNow(){
+  const d = new Date();
+  return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+}
+
+function addMessage(text, who, opts = {}){
+  const row = document.createElement('div');
+  row.className = 'row ' + who;
+  const bubbleInner = document.createElement('div');
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+
+  if(opts.imageDataUrl){
+    const img = document.createElement('img');
+    img.className = 'msg-image';
+    img.src = opts.imageDataUrl;
+    bubble.appendChild(img);
+  }
+  if(opts.isVoice){
+    const tag = document.createElement('div');
+    tag.className = 'voice-tag';
+    tag.innerHTML = '🎤 <span>Ovozli xabar</span>';
+    bubble.appendChild(tag);
+  }
+  if(text){
+    const p = document.createElement('div');
+    p.textContent = text;
+    bubble.appendChild(p);
+  }
+
+  bubbleInner.appendChild(bubble);
+  const meta = document.createElement('div');
+  meta.className = 'meta';
+  meta.textContent = (who === 'user' ? 'Siz' : 'Yordamchi') + ' · ' + timeNow();
+  bubbleInner.appendChild(meta);
+
+  row.appendChild(bubbleInner);
+  chat.appendChild(row);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function showTyping(){
+  const row = document.createElement('div');
+  row.className = 'row pulse-row';
+  row.id = 'typingIndicator';
+  row.innerHTML = `
+    <div class="pulse-bubble">
+      <svg viewBox="0 0 64 20"><path class="pulse-line" d="M0 10 L18 10 L24 2 L30 18 L36 10 L64 10"/></svg>
+    </div>`;
+  chat.appendChild(row);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function hideTyping(){
+  const el = document.getElementById('typingIndicator');
+  if(el) el.remove();
+}
+
+// Suhbat tarixi — Gemini'ga kontekst berish uchun (frontendda vaqtincha saqlanadi)
+let conversationHistory = [];
+
+// Yuborilishi kutilayotgan biriktirma (rasm yoki audio)
+let pendingAttachment = null; // { type: 'image'|'audio', dataUrl, base64, mimeType }
+
+const fileInput = document.getElementById('fileInput');
+const attachBtn = document.getElementById('attachBtn');
+const micBtn = document.getElementById('micBtn');
+const previewBar = document.getElementById('previewBar');
+const previewContent = document.getElementById('previewContent');
+const previewLabel = document.getElementById('previewLabel');
+const removePreview = document.getElementById('removePreview');
+
+function fileToBase64(file){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result); // data:mime;base64,....
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function showPreview(){
+  previewContent.innerHTML = '';
+  if(pendingAttachment.type === 'image'){
+    const img = document.createElement('img');
+    img.src = pendingAttachment.dataUrl;
+    previewContent.appendChild(img);
+    previewLabel.textContent = 'Rasm biriktirildi';
+  } else if(pendingAttachment.type === 'audio'){
+    previewContent.innerHTML = '<div class="preview-audio">🎤 Ovozli xabar tayyor</div>';
+    previewLabel.textContent = '';
+  }
+  previewBar.classList.add('active');
+}
+
+function clearPreview(){
+  pendingAttachment = null;
+  previewBar.classList.remove('active');
+  previewContent.innerHTML = '';
+  fileInput.value = '';
+}
+
+removePreview.addEventListener('click', clearPreview);
+
+// ---- Rasm biriktirish ----
+attachBtn.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', async () => {
+  const file = fileInput.files[0];
+  if(!file) return;
+  const dataUrl = await fileToBase64(file);
+  const base64 = dataUrl.split(',')[1];
+  pendingAttachment = { type: 'image', dataUrl, base64, mimeType: file.type };
+  showPreview();
+});
+
+// ---- Ovozli xabar yozish ----
+let mediaRecorder = null;
+let audioChunks = [];
+let isRecording = false;
+
+micBtn.addEventListener('click', async () => {
+  if(!isRecording){
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaRecorder = new MediaRecorder(stream);
+      audioChunks = [];
+      mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
+      mediaRecorder.onstop = async () => {
+        const blob = new Blob(audioChunks, { type: 'audio/webm' });
+        const dataUrl = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.readAsDataURL(blob);
+        });
+        const base64 = dataUrl.split(',')[1];
+        pendingAttachment = { type: 'audio', dataUrl, base64, mimeType: 'audio/webm' };
+        showPreview();
+        stream.getTracks().forEach(t => t.stop());
+      };
+      mediaRecorder.start();
+      isRecording = true;
+      micBtn.classList.add('recording');
+    } catch (err) {
+      console.error(err);
+      alert('Mikrofonga ruxsat berilmadi. Brauzer sozlamalarini tekshiring.');
+    }
+  } else {
+    mediaRecorder.stop();
+    isRecording = false;
+    micBtn.classList.remove('recording');
+  }
+});
+
+async function getAIResponse(userText, attachment){
+  try {
+    const body = {
+      message: userText,
+      history: conversationHistory
+    };
+    if(attachment){
+      body.attachment = { base64: attachment.base64, mimeType: attachment.mimeType };
+    }
+
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Server xatosi');
+    }
+
+    const data = await res.json();
+
+    // Tarixga faqat matnni saqlaymiz (rasm/audio har safar qayta yuborilmaydi)
+    conversationHistory.push({ role: 'user', text: userText || (attachment ? '[biriktirma yuborildi]' : '') });
+    conversationHistory.push({ role: 'model', text: data.reply });
+    if (conversationHistory.length > 20) conversationHistory = conversationHistory.slice(-20);
+
+    return data.reply;
+  } catch (err) {
+    console.error(err);
+    return 'Uzr, hozir javob bera olmadim. Internetni tekshirib, qayta urinib ko\'ring.';
+  }
+}
+
+async function handleSend(){
+  const text = input.value.trim();
+  const attachment = pendingAttachment;
+
+  if(!text && !attachment) return;
+
+  addMessage(text, 'user', {
+    imageDataUrl: attachment && attachment.type === 'image' ? attachment.dataUrl : null,
+    isVoice: attachment && attachment.type === 'audio'
+  });
+
+  input.value = '';
+  input.style.height = 'auto';
+  clearPreview();
+
+  showTyping();
+  const reply = await getAIResponse(text, attachment);
+  hideTyping();
+  addMessage(reply, 'ai');
+}
+
+sendBtn.addEventListener('click', handleSend);
+input.addEventListener('keydown', (e) => {
+  if(e.key === 'Enter' && !e.shiftKey){
+    e.preventDefault();
+    handleSend();
+  }
+});
+</script>
+</body>
+</html>

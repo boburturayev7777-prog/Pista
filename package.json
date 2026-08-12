@@ -1,0 +1,6 @@
+{
+  "name": "suhbat-ai-sayt",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI chat sayti — Gemini API bilan ishlaydigan Vercel loyihasi"
+}
